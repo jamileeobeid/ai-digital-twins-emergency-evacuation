@@ -1,0 +1,87 @@
+# ============================================================
+# EvacTwin .gitignore
+# ============================================================
+
+# ---------- Confidential building data (team norm: NEVER commit CAD) ----------
+# Revit / CAD / exported building geometry live in the shared Google Drive only.
+*.rvt
+*.rfa
+*.rte
+*.rvt.bak
+*.0001.rvt
+*.dwg
+*.dxf
+*.ifc
+*.nwc
+*.nwd
+backup/
+*_backup/
+# Exported building model inside the Unity project (download from Drive instead)
+unity/Assets/BuildingModel/
+unity/Assets/BuildingModel.meta
+
+# ---------- Secrets ----------
+.env
+*.env
+**/secrets.json
+**/apikeys.json
+
+# ---------- Simulation output (large, regenerate locally) ----------
+runs/
+*.csv.gz
+
+# ---------- Unity (https://github.com/github/gitignore/blob/main/Unity.gitignore) ----------
+unity/[Ll]ibrary/
+unity/[Tt]emp/
+unity/[Oo]bj/
+unity/[Bb]uild/
+unity/[Bb]uilds/
+unity/[Ll]ogs/
+unity/[Uu]ser[Ss]ettings/
+unity/[Mm]emoryCaptures/
+unity/[Rr]ecordings/
+unity/Assets/Plugins/Editor/JetBrains*
+unity/.vs/
+unity/.vscode/
+unity/.idea/
+unity/.gradle/
+unity/ExportedObj/
+unity/.consulo/
+unity/*.csproj
+unity/*.unityproj
+unity/*.sln
+unity/*.suo
+unity/*.tmp
+unity/*.user
+unity/*.userprefs
+unity/*.pidb
+unity/*.booproj
+unity/*.svd
+unity/*.pdb
+unity/*.mdb
+unity/*.opendb
+unity/*.VC.db
+unity/*.pidb.meta
+unity/*.pdb.meta
+unity/*.mdb.meta
+unity/sysinfo.txt
+unity/*.apk
+unity/*.aab
+unity/*.unitypackage
+unity/crashlytics-build.properties
+unity/Assets/StreamingAssets/aa*
+# Paid asset store packages (A* Pathfinding Project Pro licence is per-seat — do not redistribute)
+unity/Assets/AstarPathfindingProject/
+unity/Assets/AstarPathfindingProject.meta
+
+# ---------- Python ----------
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# ---------- OS ----------
+.DS_Store
+Thumbs.db
+desktop.ini
