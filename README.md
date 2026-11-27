@@ -1,8 +1,29 @@
-# EvacTwin: AI-Driven Digital Twin for Emergency Evacuation
+<div align="center">
 
-Senior Development Project, RIT Dubai. 
-Team: Jamile Obeid, Ala'a Al Zein, Dimash Aidarbek, Yazan Irshaid.
-Mentor: Dr. Ahmed Mustafa.
+# 🔥 EvacTwin
+
+### AI-Driven Digital Twin for Emergency Evacuation and Safety Analysis
+
+*Senior Development Project · Rochester Institute of Technology, Dubai · 2026–2027*
+
+![Unity](https://img.shields.io/badge/Unity-6.3_LTS-black?logo=unity)
+![C#](https://img.shields.io/badge/C%23-simulation-239120?logo=csharp)
+![Python](https://img.shields.io/badge/Python-AI_models-3776AB?logo=python&logoColor=white)
+![React](https://img.shields.io/badge/React-dashboard-61DAFB?logo=react&logoColor=black)
+![Status](https://img.shields.io/badge/status-prototype-orange)
+
+</div>
+
+---
+
+| 👥 Team | |
+|---|---|
+| **Jamile Obeid** | **Ala'a Al Zein** |
+| **Dimash Aidarbek** | **Yazan Irshaid** |
+
+**🎓 Mentor:** Dr. Ahmed Mustafa
+
+---
 
 EvacTwin simulates what-if fire evacuations of the RIT Dubai campus in Unity, collects data through
 virtual sensors, and uses AI models to recommend evidence-backed improvements on a web dashboard.
