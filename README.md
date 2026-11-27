@@ -1,6 +1,7 @@
 # EvacTwin: AI-Driven Digital Twin for Emergency Evacuation
 
-Senior Development Project, RIT Dubai. Team: Jamile Obeid, Ala'a Al Zein, Dimash Aidarbek, Yazan Irshaid.
+Senior Development Project, RIT Dubai. 
+Team: Jamile Obeid, Ala'a Al Zein, Dimash Aidarbek, Yazan Irshaid.
 Mentor: Dr. Ahmed Mustafa.
 
 EvacTwin simulates what-if fire evacuations of the RIT Dubai campus in Unity, collects data through
@@ -22,7 +23,7 @@ Revit (`.rvt`), CAD (`.dwg`) and exported building models (`.fbx`) are **never c
 They live in the team Google Drive (`EvacTwin/BuildingModel/`). `.gitignore` blocks them.
 
 ## Getting started
-1. Unity version: **Unity 6 LTS `6000.3.29f1`**
+1. Unity version: **Unity 6 LTS `6000.3.29f1`**.
 2. Follow [`docs/01-revit-to-unity.md`](docs/01-revit-to-unity.md).
 3. Data format: [`data/schema/telemetry.md`](data/schema/telemetry.md).
 4. Parameters and sources: [`docs/parameters.md`](docs/parameters.md).
