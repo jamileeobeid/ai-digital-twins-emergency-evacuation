@@ -22,7 +22,7 @@ Revit (`.rvt`), CAD (`.dwg`) and exported building models (`.fbx`) are **never c
 They live in the team Google Drive (`EvacTwin/BuildingModel/`). `.gitignore` blocks them.
 
 ## Getting started
-1. Unity version: **Unity 6 LTS `6000.3.29f1`** ← *fill in the exact version the team installs*.
+1. Unity version: **Unity 6 LTS `6000.3.29f1`**
 2. Follow [`docs/01-revit-to-unity.md`](docs/01-revit-to-unity.md).
 3. Data format: [`data/schema/telemetry.md`](data/schema/telemetry.md).
 4. Parameters and sources: [`docs/parameters.md`](docs/parameters.md).
