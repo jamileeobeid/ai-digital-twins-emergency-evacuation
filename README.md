@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🔥 EvacTwin
+# EvacTwin
 
 ### AI-Driven Digital Twin for Emergency Evacuation and Safety Analysis
 
@@ -16,12 +16,8 @@
 
 ---
 
-| 👥 Team | |
-|---|---|
-| **Jamile Obeid** | **Ala'a Al Zein** |
-| **Dimash Aidarbek** | **Yazan Irshaid** |
-
-**🎓 Mentor:** Dr. Ahmed Mustafa
+**Team:** Jamile Obeid · Ala'a Al Zein · Dimash Aidarbek · Yazan Irshaid
+**Mentor:** Dr. Ahmed Mustafa
 
 ---
 
