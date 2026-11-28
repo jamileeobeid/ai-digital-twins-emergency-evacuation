@@ -17,8 +17,8 @@
 backup/
 *_backup/
 # Exported building model inside the Unity project (download from Drive instead)
-unity/Assets/BuildingModel/
-unity/Assets/BuildingModel.meta
+unity/Assets/BuildingModel/*.fbx
+unity/Assets/BuildingModel/*.FBX
 
 # ---------- Secrets ----------
 .env

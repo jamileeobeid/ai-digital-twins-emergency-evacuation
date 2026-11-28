@@ -144,7 +144,7 @@ namespace EvacTwin.Simulation
 
         bool TryRandomSpawnPoint(out Vector3 result)
         {
-            for (int attempt = 0; attempt < 30; attempt++)
+            for (int attempt = 0; attempt < 60; attempt++)
             {
                 var zone = spawnZones[_rng.Next(spawnZones.Length)];
                 Bounds b = zone.bounds;
@@ -156,10 +156,27 @@ namespace EvacTwin.Simulation
                 {
                     bool insideFire = false;
                     foreach (var f in FireHazard.All) if (f.IsInside(hit.position)) insideFire = true;
-                    if (!insideFire) { result = hit.position; return true; }
+                    if (!insideFire && CanReachAnyExit(hit.position)) { result = hit.position; return true; }
                 }
             }
             result = Vector3.zero;
+            return false;
+        }
+
+        /// <summary>
+        /// Rejects spawn points that have no walking route to any exit
+        /// (e.g. floor patches outside the building on upper storeys, or sealed rooms),
+        /// so occupants are only placed where a real evacuation is possible.
+        /// </summary>
+        bool CanReachAnyExit(Vector3 pos)
+        {
+            var path = new NavMeshPath();
+            foreach (var exit in ExitPoint.All)
+            {
+                if (NavMesh.CalculatePath(pos, exit.transform.position, NavMesh.AllAreas, path)
+                    && path.status == NavMeshPathStatus.PathComplete)
+                    return true;
+            }
             return false;
         }
 
