@@ -16,7 +16,7 @@
 
 ---
 
-**Team:** Jamile Obeid · Ala'a Al Zein · Dimash Aidarbek · Yazan Irshaid
+**Team:** Jamile Obeid · Ala'a Al Zein · Dimash Aidarbek · Yazan Irshaid<br>
 **Mentor:** Dr. Ahmed Mustafa
 
 ---
@@ -24,28 +24,27 @@
 EvacTwin simulates what-if fire evacuations of the RIT Dubai campus in Unity, collects data through
 virtual sensors, and uses AI models to recommend evidence-backed improvements on a web dashboard.
 
-## Repository layout
+## How it works
+
 ```
-unity/            Unity 6 project (simulation + 3D visualisation)
-  Assets/Scripts/Simulation/   agents, exits, fire, scenario, virtual-sensor logger
-  Assets/Scripts/Editor/       Revit model preparation tools
-  Assets/BuildingModel/        ← NOT in git: put the exported FBX here (from Drive)
-preprocessing/    Python: Revit schedules → building metadata (later)
-data/schema/      Agreed data formats between Unity, backend and AI
-docs/             How-tos and parameter sources
+Campus model ──► 3D simulation ──► Virtual sensors ──► AI analysis ──► Dashboard
 ```
 
-## Building data: confidential, not in this repo
-Revit (`.rvt`), CAD (`.dwg`) and exported building models (`.fbx`) are **never committed**.
-They live in the team Google Drive (`EvacTwin/BuildingModel/`). `.gitignore` blocks them.
+- **Scenario setup:** users choose the fire origin, number of occupants and blocked exits.
+- **3D evacuation simulation:** simulated occupants evacuate a 3D model of the campus in Unity,
+  routing around fire and blocked exits.
+- **Virtual sensors:** occupant movement, speed and exit usage are recorded inside the simulation,
+  with no physical IoT hardware.
+- **AI analysis:** several AI models are compared on data from many scenarios to identify bottlenecks,
+  congested routes and ineffective exit signage.
+- **Recommendations with evidence:** each suggested change is re-simulated, and the before-and-after
+  results are shown on a dashboard with congestion heatmaps, charts and KPIs.
 
-## Getting started
-1. Unity version: **Unity 6 LTS `6000.3.29f1`**.
-2. Follow [`docs/01-revit-to-unity.md`](docs/01-revit-to-unity.md).
-3. Data format: [`data/schema/telemetry.md`](data/schema/telemetry.md).
-4. Parameters and sources: [`docs/parameters.md`](docs/parameters.md).
+## Research questions
 
-## Working rules (from our Norms)
-- Work on a branch, merge to `main` only through a **reviewed pull request**.
-- Never commit API keys or building files.
-- Only one person edits a given Unity **scene** at a time (scene merges are painful); say so in WhatsApp first.
+1. Which AI models, trained on data from multiple what-if fire scenarios, most accurately identify
+   evacuation risks such as obstacles, congested routes and ineffective exit sign placement?
+2. Do the system's recommended changes to routes, layouts and signage measurably improve evacuation
+   performance when re-simulated?
+3. Does presenting recommendations in plain language, together with the simulation evidence behind them,
+   help non-expert users make faster and more accurate safety decisions without over-relying on the AI?
