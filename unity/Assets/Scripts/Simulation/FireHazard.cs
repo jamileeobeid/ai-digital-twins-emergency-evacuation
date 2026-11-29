@@ -28,10 +28,15 @@ namespace EvacTwin.Simulation
         [Tooltip("Height (m) of the blocked volume - roughly one storey so it does not affect other floors.")]
         public float height = 3.0f;
 
+        [Tooltip("The blocked area is updated in steps of this size (m). Re-carving the NavMesh every frame makes nearby agents freeze, so the fire grows in small jumps instead.")]
+        public float radiusStep = 0.5f;
+
+        /// <summary>Radius currently applied to the NavMesh and used for all safety checks.</summary>
         public float CurrentRadius { get; private set; }
 
         NavMeshObstacle _obstacle;
         bool _burning;
+        float _growth;   // continuous radius, only applied when it passes the next step
 
         void Awake()
         {
@@ -49,12 +54,14 @@ namespace EvacTwin.Simulation
         public void Ignite()
         {
             _burning = true;
+            _growth = startRadius;
             SetRadius(startRadius);
         }
 
         public void Extinguish()
         {
             _burning = false;
+            _growth = startRadius;
             SetRadius(startRadius);
         }
 
@@ -62,7 +69,12 @@ namespace EvacTwin.Simulation
         public void Step(float dt)
         {
             if (!_burning) return;
-            SetRadius(Mathf.Min(maxRadius, CurrentRadius + spreadRate * dt));
+            _growth = Mathf.Min(maxRadius, _growth + spreadRate * dt);
+
+            // Only touch the NavMesh when the fire has grown by a full step (or reached its maximum)
+            bool stepReached = _growth - CurrentRadius >= radiusStep;
+            bool reachedMax  = _growth >= maxRadius && CurrentRadius < maxRadius;
+            if (stepReached || reachedMax) SetRadius(_growth);
 
             // Block exits that the fire has reached
             foreach (var exit in ExitPoint.All)

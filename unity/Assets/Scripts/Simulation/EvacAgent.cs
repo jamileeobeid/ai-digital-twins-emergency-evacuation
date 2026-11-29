@@ -29,6 +29,12 @@ namespace EvacTwin.Simulation
         NavMeshAgent _nav;
         Renderer _renderer;
         float _nextReplan;
+        float _lastStepTime;
+        float _stuckTime;
+        Vector3 _lastPos;
+
+        [Tooltip("If an evacuating agent hardly moves for this many seconds, its route is recalculated.")]
+        public float stuckTimeout = 3f;
 
         static readonly Color WaitingColor    = new Color(0.6f, 0.6f, 0.6f);
         static readonly Color EvacuatingColor = new Color(0.2f, 0.5f, 1f);
@@ -50,15 +56,18 @@ namespace EvacTwin.Simulation
         /// <summary>Called by SimulationManager every simulation step.</summary>
         public void Step(float simTime)
         {
-            if (Status == AgentStatus.Evacuated || Status == AgentStatus.Trapped) return;
+            if (Status == AgentStatus.Evacuated || Status == AgentStatus.Trapped) { _lastStepTime = simTime; return; }
 
             // Fire carved the NavMesh away under this agent -> cannot move any more
             if (!_nav.isOnNavMesh) { Trap(); return; }
 
+            float prevStep = _lastStepTime;
+            _lastStepTime = simTime;
+
             switch (Status)
             {
                 case AgentStatus.Waiting:
-                    if (simTime >= ReactionTime) ChooseExit(simTime);
+                    if (simTime >= ReactionTime) { ChooseExit(simTime); _lastPos = transform.position; _stuckTime = 0f; }
                     break;
 
                 case AgentStatus.Evacuating:
@@ -68,6 +77,19 @@ namespace EvacTwin.Simulation
 
                     if (TargetExit == null || TargetExit.isBlocked || simTime >= _nextReplan)
                         ChooseExit(simTime);
+
+                    // Safety net: if the agent has barely moved for a while, force a fresh route
+                    float dt = simTime - prevStep;
+                    if ((transform.position - _lastPos).sqrMagnitude < 0.0025f) _stuckTime += dt;
+                    else { _stuckTime = 0f; _lastPos = transform.position; }
+                    if (_stuckTime >= stuckTimeout && Status == AgentStatus.Evacuating)
+                    {
+                        _stuckTime = 0f;
+                        _lastPos = transform.position;
+                        _nav.ResetPath();
+                        TargetExit = null;          // forces ChooseExit to set a new destination
+                        ChooseExit(simTime);
+                    }
 
                     if (Status == AgentStatus.Evacuating && TargetExit != null && !_nav.pathPending)
                     {
