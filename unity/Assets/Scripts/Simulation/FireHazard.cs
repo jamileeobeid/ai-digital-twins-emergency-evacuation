@@ -34,6 +34,9 @@ namespace EvacTwin.Simulation
         /// <summary>Radius currently applied to the NavMesh and used for all safety checks.</summary>
         public float CurrentRadius { get; private set; }
 
+        /// <summary>True while the fire is burning (used by FireVisuals).</summary>
+        public bool IsBurning => _burning;
+
         NavMeshObstacle _obstacle;
         bool _burning;
         float _growth;   // continuous radius, only applied when it passes the next step
