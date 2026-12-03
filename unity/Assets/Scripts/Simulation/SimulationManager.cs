@@ -20,8 +20,14 @@ namespace EvacTwin.Simulation
         [Tooltip("Capsule prefab with NavMeshAgent + EvacAgent.")]
         public EvacAgent agentPrefab;
 
+        [Tooltip("Optional: animated character prefabs (each with NavMeshAgent + EvacAgent). If set, occupants cycle through these instead of the capsule. The choice does not change the random seed, so results stay identical.")]
+        public EvacAgent[] agentVariants;
+
         [Tooltip("Box colliders (Is Trigger) covering the rooms/floors where people start. Agents spawn inside them.")]
         public BoxCollider[] spawnZones;
+
+        [Tooltip("Only place occupants inside the building (walls on almost every side), not in outdoor areas such as the courtyard inside an L-shaped building.")]
+        public bool spawnIndoorsOnly = true;
 
         [Tooltip("Start automatically when entering Play mode.")]
         public bool autoStart = false;
@@ -34,6 +40,7 @@ namespace EvacTwin.Simulation
         TelemetryLogger _logger;
         float _nextSample;
         System.Random _rng;
+        int[] _placedPerZone;
 
         void Start()
         {
@@ -81,6 +88,7 @@ namespace EvacTwin.Simulation
             _rng = new System.Random(scenario.randomSeed);
             Time.timeScale = scenario.timeScale;
 
+            _placedPerZone = new int[spawnZones.Length];
             for (int i = 0; i < scenario.occupantCount; i++)
             {
                 if (!TryRandomSpawnPoint(out Vector3 pos))
@@ -88,7 +96,9 @@ namespace EvacTwin.Simulation
                     Debug.LogWarning($"[EvacTwin] Could only place {i} of {scenario.occupantCount} agents - check spawn zones are on the NavMesh.");
                     break;
                 }
-                var agent = Instantiate(agentPrefab, pos, Quaternion.identity, transform);
+                var prefab = (agentVariants != null && agentVariants.Length > 0 && agentVariants[i % agentVariants.Length] != null)
+                    ? agentVariants[i % agentVariants.Length] : agentPrefab;
+                var agent = Instantiate(prefab, pos, Quaternion.identity, transform);
                 agent.name = $"Agent_{i:D4}";
                 float speed = Mathf.Clamp(NextGaussian(scenario.walkSpeedMean, scenario.walkSpeedStdDev),
                                           scenario.walkSpeedMin, scenario.walkSpeedMax);
@@ -106,6 +116,14 @@ namespace EvacTwin.Simulation
             _nextSample = 0f;
             IsRunning = true;
             Debug.Log($"[EvacTwin] Run {runId} started with {_agents.Count} agents.");
+            var perZone = new System.Text.StringBuilder("[EvacTwin] Occupants per spawn zone: ");
+            for (int z = 0; z < spawnZones.Length; z++)
+            {
+                perZone.Append($"{spawnZones[z].name}={_placedPerZone[z]}  ");
+                if (_placedPerZone[z] == 0)
+                    Debug.LogWarning($"[EvacTwin] Nobody could be placed in {spawnZones[z].name}: that area has no walking route to any exit (check the stairs / NavMesh).");
+            }
+            Debug.Log(perZone.ToString());
         }
 
         void FinishRun()
@@ -144,9 +162,10 @@ namespace EvacTwin.Simulation
 
         bool TryRandomSpawnPoint(out Vector3 result)
         {
-            for (int attempt = 0; attempt < 60; attempt++)
+            for (int attempt = 0; attempt < 120; attempt++)
             {
-                var zone = spawnZones[_rng.Next(spawnZones.Length)];
+                int zi = _rng.Next(spawnZones.Length);
+                var zone = spawnZones[zi];
                 Bounds b = zone.bounds;
                 var p = new Vector3(
                     Mathf.Lerp(b.min.x, b.max.x, (float)_rng.NextDouble()),
@@ -156,11 +175,29 @@ namespace EvacTwin.Simulation
                 {
                     bool insideFire = false;
                     foreach (var f in FireHazard.All) if (f.IsInside(hit.position)) insideFire = true;
-                    if (!insideFire && CanReachAnyExit(hit.position)) { result = hit.position; return true; }
+                    if (!insideFire && (!spawnIndoorsOnly || IsIndoors(hit.position)) && CanReachAnyExit(hit.position)) { result = hit.position; _placedPerZone[zi]++; return true; }
                 }
             }
             result = Vector3.zero;
             return false;
+        }
+
+        /// <summary>
+        /// A point counts as indoors when horizontal rays (at knee height, below window sills) hit the
+        /// building's walls in at least 7 of 8 directions. Outdoor spots next to the building fail
+        /// because most rays go out into open space. Needs the building's colliders (Generate Colliders on the FBX).
+        /// </summary>
+        bool IsIndoors(Vector3 pos)
+        {
+            Vector3 origin = pos + Vector3.up * 0.5f;
+            int hits = 0;
+            for (int k = 0; k < 8; k++)
+            {
+                float a = k * Mathf.PI / 4f;
+                var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                if (Physics.Raycast(origin, dir, 120f, ~0, QueryTriggerInteraction.Ignore)) hits++;
+            }
+            return hits >= 7;
         }
 
         /// <summary>

@@ -74,16 +74,21 @@ namespace EvacTwin.EditorTools
             bool first = true;
             foreach (Transform floor in floorsRoot.transform)
             {
-                float top = floor.position.y + floor.localScale.y / 2f;
+                // A level may be one slab or several pieces (around stair openings): use their combined bounds
+                var rends = floor.GetComponentsInChildren<Renderer>(true);
+                if (rends.Length == 0) continue;
+                Bounds b = rends[0].bounds;
+                foreach (var r in rends) b.Encapsulate(r.bounds);
+
+                float top = b.max.y;
                 var z = new GameObject("SpawnZone_" + floor.name.Replace("Floor_", ""));
                 z.transform.SetParent(zonesRoot.transform, false);
-                z.transform.position = new Vector3(floor.position.x, top + 1f, floor.position.z);
+                z.transform.position = new Vector3(b.center.x, top + 1f, b.center.z);
                 var box = z.AddComponent<BoxCollider>();
                 box.isTrigger = true;
-                box.size = new Vector3(floor.localScale.x, 2f, floor.localScale.z);
+                box.size = new Vector3(b.size.x, 2f, b.size.z);
                 zones.Add(box);
 
-                var b = new Bounds(floor.position, floor.localScale);
                 if (first) { all = b; first = false; } else all.Encapsulate(b);
             }
 
