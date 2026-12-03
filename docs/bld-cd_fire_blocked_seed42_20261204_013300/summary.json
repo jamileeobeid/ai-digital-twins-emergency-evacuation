@@ -1,0 +1,24 @@
+{
+    "run_id": "bld-cd_fire_blocked_seed42_20261204_013300",
+    "scenario": {
+        "scenarioName": "bld-cd_fire_blocked",
+        "randomSeed": 42,
+        "occupantCount": 100,
+        "walkSpeedMean": 1.2000000476837159,
+        "walkSpeedStdDev": 0.20000000298023225,
+        "walkSpeedMin": 0.6000000238418579,
+        "walkSpeedMax": 1.7999999523162842,
+        "reactionTimeMin": 5.0,
+        "reactionTimeMax": 60.0,
+        "igniteFireAtStart": true,
+        "maxDurationSeconds": 900.0,
+        "sampleInterval": 0.5,
+        "timeScale": 5.0
+    },
+    "total_occupants": 100,
+    "evacuated": 98,
+    "trapped": 2,
+    "remaining": 0,
+    "total_evacuation_time_s": 98.8232192993164,
+    "sim_duration_s": 98.8232192993164
+}
