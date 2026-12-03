@@ -1,0 +1,6 @@
+﻿run_id,exit_id,blocked_at_end,evacuees
+bld-cd_fire_blocked_seed42_20261204_013300,EXIT_01,1,0
+bld-cd_fire_blocked_seed42_20261204_013300,EXIT_02,0,49
+bld-cd_fire_blocked_seed42_20261204_013300,EXIT_04,0,6
+bld-cd_fire_blocked_seed42_20261204_013300,EXIT_05,0,0
+bld-cd_fire_blocked_seed42_20261204_013300,EXIT_03,0,43
