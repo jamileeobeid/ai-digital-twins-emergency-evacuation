@@ -52,6 +52,9 @@ namespace EvacTwin.Web
         readonly List<FireHazard> _fires = new List<FireHazard>();
         bool _wasRunning;
         bool _prioritiesApplied;
+        readonly List<GroupSpec> _groups = new List<GroupSpec>();                       // max 30 (bit mask)
+        readonly Dictionary<EvacAgent, int> _agentGroups = new Dictionary<EvacAgent, int>(); // agent -> group bits
+        readonly Dictionary<FireHazard, float> _sceneSpread = new Dictionary<FireHazard, float>();
         float _nextProgress;
         readonly List<float> _curveT = new List<float>();
         readonly List<int> _curveOut = new List<int>();
@@ -74,6 +77,7 @@ namespace EvacTwin.Web
             _fires.AddRange(FindObjectsByType<FireHazard>(FindObjectsInactive.Include, FindObjectsSortMode.None));
             _exits.Sort((a, b) => string.CompareOrdinal(a.exitId, b.exitId));
             _fires.Sort((a, b) => string.CompareOrdinal(a.fireId, b.fireId));
+            foreach (var f in _fires) _sceneSpread[f] = f.spreadRate; // so "no value" can restore the scene's own setting
 
             if (_sim == null) { Error("No SimulationManager in this scene."); return; }
             Post("ready", JsonUtility.ToJson(State()));
@@ -103,6 +107,22 @@ namespace EvacTwin.Web
 
             var active = new HashSet<string>(m.activeFires ?? new string[0]);
             foreach (var f in _fires) f.gameObject.SetActive(active.Contains(f.fireId));
+
+            foreach (var f in _fires)
+                f.spreadRate = m.fireSpreadRate > 0f ? Mathf.Clamp(m.fireSpreadRate, 0.001f, 2f) : _sceneSpread[f];
+
+            _groups.Clear();
+            if (m.groups != null)
+                foreach (var g in m.groups)
+                {
+                    if (g == null || _groups.Count >= 30) continue;
+                    _groups.Add(new GroupSpec
+                    {
+                        name = string.IsNullOrWhiteSpace(g.name) ? "group" + (_groups.Count + 1) : g.name.Trim(),
+                        share = Mathf.Clamp01(g.share),
+                        speedFactor = Mathf.Clamp(g.speedFactor, 0.1f, 2f),
+                    });
+                }
 
             if (!s.Validate(out string err)) { Error("Invalid scenario: " + err); return; }
             Post("scenario", JsonUtility.ToJson(State()));
@@ -161,6 +181,7 @@ namespace EvacTwin.Web
         void ApplyAvoidancePriorities()
         {
             _prioritiesApplied = true;
+            ApplyGroups();
             if (!randomAvoidancePriority) return;
             var rng = new System.Random(_sim.scenario.randomSeed);
             int n = 0;
@@ -173,6 +194,33 @@ namespace EvacTwin.Web
                 n++;
             }
             Debug.Log($"[DashboardBridge] Random avoidance priorities (seed {_sim.scenario.randomSeed}) set for {n} agents.");
+        }
+
+        /// <summary>Puts each agent in the dashboard's groups (seeded, so the same seed gives the same people) and scales
+        /// its walking speed. Runs once at the start of a run, while agents are still waiting to react.</summary>
+        void ApplyGroups()
+        {
+            _agentGroups.Clear();
+            if (_groups.Count == 0) return;
+            var rng = new System.Random(_sim.scenario.randomSeed * 31 + 7);
+            var s = _sim.scenario;
+            foreach (var a in _sim.Agents)
+            {
+                if (a == null) continue;
+                int bits = 0; float factor = 1f;
+                for (int g = 0; g < _groups.Count; g++)
+                    if (rng.NextDouble() < _groups[g].share) { bits |= 1 << g; factor *= _groups[g].speedFactor; }
+                _agentGroups[a] = bits;
+                if (bits != 0 && a.Status == AgentStatus.Waiting)
+                    a.Init(a.AgentId, Mathf.Max(0.1f, a.WalkSpeed * factor), a.ReactionTime);
+            }
+            var sb = new System.Text.StringBuilder("[DashboardBridge] Groups:");
+            for (int g = 0; g < _groups.Count; g++)
+            {
+                int n = 0; foreach (var v in _agentGroups.Values) if ((v & (1 << g)) != 0) n++;
+                sb.Append($" {_groups[g].name}={n} (x{_groups[g].speedFactor:F2})");
+            }
+            Debug.Log(sb.ToString());
         }
 
         StateMessage State()
@@ -188,6 +236,7 @@ namespace EvacTwin.Web
                 timeScale = s.timeScale,
                 exits = new ExitInfo[_exits.Count],
                 fires = new FireInfo[_fires.Count],
+                groups = _groups.ToArray(),
             };
             for (int i = 0; i < _exits.Count; i++)
             {
@@ -197,7 +246,7 @@ namespace EvacTwin.Web
             for (int i = 0; i < _fires.Count; i++)
             {
                 var p = _fires[i].transform.position;
-                st.fires[i] = new FireInfo { id = _fires[i].fireId, active = _fires[i].gameObject.activeSelf, x = Round(p.x), y = Round(p.y), z = Round(p.z) };
+                st.fires[i] = new FireInfo { id = _fires[i].fireId, active = _fires[i].gameObject.activeSelf, spreadRate = _fires[i].spreadRate, x = Round(p.x), y = Round(p.y), z = Round(p.z) };
             }
             return st;
         }
@@ -243,6 +292,22 @@ namespace EvacTwin.Web
             };
             for (int i = 0; i < _exits.Count; i++)
                 f.exits[i] = new ExitUsage { id = _exits[i].exitId, evacuees = _exits[i].evacueeCount, blocked = _exits[i].isBlocked };
+
+            f.groups = new GroupResult[_groups.Count];
+            for (int g = 0; g < _groups.Count; g++)
+            {
+                var r = new GroupResult { name = _groups[g].name, share = _groups[g].share, speedFactor = _groups[g].speedFactor };
+                float gsum = 0f;
+                foreach (var kv in _agentGroups)
+                {
+                    if (kv.Key == null || (kv.Value & (1 << g)) == 0) continue;
+                    r.members++;
+                    if (kv.Key.Status == AgentStatus.Evacuated) { r.evacuated++; gsum += kv.Key.ExitTime; }
+                    else if (kv.Key.Status == AgentStatus.Trapped) r.trapped++;
+                }
+                r.averageExitTime = r.evacuated > 0 ? Round(gsum / r.evacuated) : 0f;
+                f.groups[g] = r;
+            }
             return f;
         }
 
@@ -266,14 +331,21 @@ namespace EvacTwin.Web
             public float timeScale = -1f;
             public string[] blockedExits;
             public string[] activeFires;
+            /// <summary>Fire growth in metres per second for every fire. 0 or less = keep each fire's own value from the scene.</summary>
+            public float fireSpreadRate = -1f;
+            /// <summary>People groups. Each person joins each group independently with probability share (0-1);
+            /// their walking speed is multiplied by speedFactor of every group they are in. Empty = no groups.</summary>
+            public GroupSpec[] groups;
         }
+        [System.Serializable] public class GroupSpec { public string name; public float share; public float speedFactor = 1f; }
+        [System.Serializable] public class GroupResult { public string name; public float share, speedFactor; public int members, evacuated, trapped; public float averageExitTime; }
         [System.Serializable] public class ExitInfo { public string id; public bool blocked; public float x, y, z; }
-        [System.Serializable] public class FireInfo { public string id; public bool active; public float x, y, z; }
+        [System.Serializable] public class FireInfo { public string id; public bool active; public float spreadRate; public float x, y, z; }
         [System.Serializable] public class StateMessage
         {
             public string scene; public bool running;
             public string scenarioName; public int randomSeed; public int occupantCount; public float timeScale;
-            public ExitInfo[] exits; public FireInfo[] fires;
+            public ExitInfo[] exits; public FireInfo[] fires; public GroupSpec[] groups;
         }
         [System.Serializable] public class CountsMessage { public float t; public int total, evacuated, trapped, remaining; }
         [System.Serializable] public class ExitUsage { public string id; public int evacuees; public bool blocked; }
@@ -283,6 +355,7 @@ namespace EvacTwin.Web
             public int total, evacuated, trapped, remaining;
             public float totalEvacuationTime, averageExitTime, simDuration; public bool timedOut;
             public ExitUsage[] exits; public float[] curveT; public int[] curveEvacuated;
+            public GroupResult[] groups;
         }
         [System.Serializable] public class ErrorMessage { public string message; }
     }
