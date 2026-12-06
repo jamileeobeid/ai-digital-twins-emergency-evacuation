@@ -85,3 +85,7 @@ venv/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ---------- Unity Web export for the dashboard ----------
+# Made by Tools > EvacTwin > Build for Dashboard (Web). It contains the building model, so it is shared on Drive only.
+web-build/
