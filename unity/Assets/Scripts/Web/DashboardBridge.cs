@@ -26,6 +26,10 @@ namespace EvacTwin.Web
         [Tooltip("Send a progress message every N simulated seconds.")]
         public float progressInterval = 1f;
 
+        [Tooltip("Give each agent a random NavMesh avoidance priority (1-99) from the scenario seed, so agents with equal " +
+                 "priority do not block each other in doorways. Same seed = same priorities. Off = Unity's default (50 for all).")]
+        public bool randomAvoidancePriority = true;
+
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] static extern void EvacTwin_PostToPage(string type, string json);
 #else
@@ -47,6 +51,7 @@ namespace EvacTwin.Web
         readonly List<ExitPoint> _exits = new List<ExitPoint>();
         readonly List<FireHazard> _fires = new List<FireHazard>();
         bool _wasRunning;
+        bool _prioritiesApplied;
         float _nextProgress;
         readonly List<float> _curveT = new List<float>();
         readonly List<int> _curveOut = new List<int>();
@@ -111,6 +116,7 @@ namespace EvacTwin.Web
             _nextProgress = 0f;
             _sim.StartRun(); // logs its own reason to the console if it refuses to start
             if (!_sim.IsRunning) { Error("The run did not start. Check the browser console for the [EvacTwin] message."); return; }
+            ApplyAvoidancePriorities();
             _wasRunning = true;
             Post("started", JsonUtility.ToJson(Counts()));
         }
@@ -134,6 +140,8 @@ namespace EvacTwin.Web
         {
             if (_sim == null) return;
             bool running = _sim.IsRunning;
+            if (!running) _prioritiesApplied = false;
+            else if (!_prioritiesApplied) ApplyAvoidancePriorities(); // also covers runs started with Unity's own button
             if (running && _sim.SimTime >= _nextProgress)
             {
                 var c = Counts();
@@ -146,6 +154,25 @@ namespace EvacTwin.Web
                 _wasRunning = false;
                 Post("finished", JsonUtility.ToJson(Finished()));
             }
+        }
+
+        /// <summary>Seeded random avoidance priority per agent (variant "V1" from the avoidance tests, 30 Nov).
+        /// Only touches NavMeshAgent.avoidancePriority; the shared simulation scripts are unchanged.</summary>
+        void ApplyAvoidancePriorities()
+        {
+            _prioritiesApplied = true;
+            if (!randomAvoidancePriority) return;
+            var rng = new System.Random(_sim.scenario.randomSeed);
+            int n = 0;
+            foreach (var a in _sim.Agents)
+            {
+                if (a == null) continue;
+                var nav = a.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                if (nav == null) continue;
+                nav.avoidancePriority = rng.Next(1, 100);
+                n++;
+            }
+            Debug.Log($"[DashboardBridge] Random avoidance priorities (seed {_sim.scenario.randomSeed}) set for {n} agents.");
         }
 
         StateMessage State()
